@@ -1,19 +1,45 @@
 import { useState } from "react";
-import { TYPES } from "../data/data";
-import { fmt } from "../utils/time";
+import { TYPES, t } from "../data/data";
+import { fmt, fmtDate, tomorrowIso } from "../utils/time";
 
-const draftMessage = (shift) =>
-  `Hei,\n\nvalitettavasti tänään klo ${fmt(shift.start)}–${fmt(shift.end)} sovittu ` +
+
+
+const draftMessage = (shift, date, time) =>
+  `Hei,\n\nvalitettavasti tänään klo ${fmt(shift.start)}-${fmt(shift.end)} sovittu ` +
   `${TYPES[shift.type].toLowerCase()} joudutaan siirtämään työntekijän sairastumisen vuoksi. ` +
-  `Ehdotamme uudeksi ajaksi huomista samaan aikaan. Vahvistattehan, sopiiko tämä.\n\n` +
-  `Pahoittelemme häiriötä.\nShiftGuard Siivous`;
+  `Ehdotamme uudeksi ajaksi ${fmtDate(date)} klo ${time}-${fmt(t(time) + shift.end - shift.start)}. ` +
+  `Vahvistattehan, sopiiko tämä.\n\nPahoittelemme häiriötä.\nShiftGuard Siivous`;
+
 
 const ReplacementPanel = ({ shift, candidates, onAssign, onMove, onClose }) => {
   const suitable = candidates.filter((r) => r.ok);
   const rejected = candidates.filter((r) => !r.ok);
   const nobodyFits = suitable.length === 0;
 
-  const [message, setMessage] = useState(() => draftMessage(shift));
+  const duration = shift.end - shift.start;
+  const minDate = tomorrowIso();
+  const latestStart = fmt(18 * 60 - duration); // the shift must end by 18:00
+
+  const [date, setDate] = useState(minDate);
+  const [time, setTime] = useState(fmt(shift.start));
+  const [message, setMessage] = useState(() =>
+    draftMessage(shift, minDate, fmt(shift.start)),
+  );
+
+  const timeValid = time >= "07:00" && time <= latestStart;
+  const canMove = date >= minDate && timeValid && message.trim() !== "";
+
+  // Changing the date or time writes a new draft (replaces manual edits)
+  const changeDate = (value) => {
+    setDate(value);
+    if (value && timeValid) setMessage(draftMessage(shift, value, time));
+  };
+  const changeTime = (value) => {
+    setTime(value);
+    if (value >= "07:00" && value <= latestStart)
+      setMessage(draftMessage(shift, date, value));
+  };
+
 
   return (
     <section
@@ -24,7 +50,7 @@ const ReplacementPanel = ({ shift, candidates, onAssign, onMove, onClose }) => {
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 id="panel-title" className="font-semibold">
-            Sijainen: {fmt(shift.start)}–{fmt(shift.end)} {shift.cust}
+            Sijainen: {fmt(shift.start)}-{fmt(shift.end)} {shift.cust}
           </h2>
           <p className="text-sm text-gray-600">
             {TYPES[shift.type]} · {shift.area}
@@ -37,12 +63,17 @@ const ReplacementPanel = ({ shift, candidates, onAssign, onMove, onClose }) => {
 
       {/* Suitable cleaners */}
       {nobodyFits ? (
-        <p role="alert" className="rounded bg-red-50 p-3 text-sm font-medium text-red-800">
+        <p
+          role="alert"
+          className="rounded bg-red-50 p-3 text-sm font-medium text-red-800"
+        >
           ⚠ Ei sopivaa sijaista. Siirrä vuoro ja ilmoita asiakkaalle.
         </p>
       ) : (
         <div>
-          <h3 className="mb-2 text-sm font-semibold">Sopivat sijaiset ({suitable.length})</h3>
+          <h3 className="mb-2 text-sm font-semibold">
+            Sopivat sijaiset ({suitable.length})
+          </h3>
           <ul className="space-y-2">
             {suitable.map((r, i) => (
               <li
@@ -59,7 +90,8 @@ const ReplacementPanel = ({ shift, candidates, onAssign, onMove, onClose }) => {
                     )}
                   </p>
                   <p className="text-sm text-gray-600">
-                    {r.cleaner.area} · siirtymä {r.travel} min · viikko {r.weekHours}/{r.cleaner.max} h
+                    {r.cleaner.area} · siirtymä {r.travel} min · viikko{" "}
+                    {r.weekHours}/{r.cleaner.max} h
                   </p>
                 </div>
                 <button
@@ -92,27 +124,66 @@ const ReplacementPanel = ({ shift, candidates, onAssign, onMove, onClose }) => {
       )}
 
       {/* Moving the shift (the exception path) */}
-      <div className={nobodyFits ? "" : "border-t pt-4"}>
-        <label htmlFor="customer-message" className="mb-1 block text-sm font-semibold">
-          Viesti asiakkaalle
-        </label>
-        <textarea
-          id="customer-message"
-          value={message}
-          onChange={(e) => setMessage(e.target.value)}
-          rows={6}
-          className="w-full rounded border p-2 text-sm"
-        />
+      <div className={`space-y-3 ${nobodyFits ? "" : "border-t pt-4"}`}>
+        <h3 className="text-sm font-semibold">Siirrä vuoro toiseen aikaan</h3>
+
+        <div className="flex flex-wrap gap-4">
+            <div>
+            <label htmlFor="move-date" className="block text-sm">Uusi päivä</label>
+            <input
+                id="move-date"
+                type="date"
+                min={minDate}
+                value={date}
+                onChange={(e) => changeDate(e.target.value)}
+                className="rounded border px-2 py-1 text-sm"
+            />
+            </div>
+            <div>
+            <label htmlFor="move-time" className="block text-sm">Alkaa</label>
+            <input
+                id="move-time"
+                type="time"
+                min="07:00"
+                max={latestStart}
+                step={900}
+                value={time}
+                onChange={(e) => changeTime(e.target.value)}
+                className="rounded border px-2 py-1 text-sm"
+            />
+            </div>
+            <p className="self-end text-sm text-gray-600">
+            Kesto {duration / 60} h{timeValid && <> · päättyy {fmt(t(time) + duration)}</>}
+            </p>
+        </div>
+
+        {!timeValid && (
+            <p className="text-sm text-red-700">Aloitusajan pitää olla välillä 07:00-{latestStart}.</p>
+        )}
+
+        <div>
+            <label htmlFor="customer-message" className="mb-1 block text-sm font-semibold">
+            Viesti asiakkaalle
+            </label>
+            <textarea
+            id="customer-message"
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            rows={6}
+            className="w-full rounded border p-2 text-sm"
+            />
+        </div>
+
         <button
-          onClick={() => onMove(message)}
-          disabled={message.trim() === ""}
-          className={
+            onClick={() => onMove({ date, start: t(time), message })}
+            disabled={!canMove}
+            className={
             nobodyFits
-              ? "mt-2 rounded bg-amber-600 px-3 py-1 text-sm font-medium text-white hover:bg-amber-700 disabled:opacity-50"
-              : "mt-2 rounded border px-3 py-1 text-sm hover:bg-gray-100 disabled:opacity-50"
-          }
+                ? "rounded bg-amber-600 px-3 py-1 text-sm font-medium text-white hover:bg-amber-700 disabled:opacity-50"
+                : "rounded border px-3 py-1 text-sm hover:bg-gray-100 disabled:opacity-50"
+            }
         >
-          Siirrä vuoro
+            Siirrä vuoro
         </button>
       </div>
     </section>

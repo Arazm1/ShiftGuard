@@ -2,8 +2,14 @@
 import { NEAR, TYPES } from "../data/data";
 import { fmt } from "../utils/time";
 
-// Travel time between areas in minutes: same area 0, nearby area 20, otherwise 40.
-export const travelMinutes = (from, to) => {
+/**
+ * Travel time between two areas in minutes.
+ * Same area 0, nearby area (see NEAR in data.js) 20, otherwise 40.
+ * @param {string} from  area the cleaner travels from
+ * @param {string} to    area the cleaner travels to
+ * @returns {number} minutes
+ */
+const travelMinutes = (from, to) => {
   if (from === to) return 0;
   return NEAR[from]?.includes(to) ? 20 : 40;
 };
@@ -11,10 +17,17 @@ export const travelMinutes = (from, to) => {
 const overlaps = (a, b) => a.start < b.end && b.start < a.end;
 const hours = (minutes) => Math.round((minutes / 60) * 10) / 10;
 
-// Checks whether one cleaner can take the shift.
-// Returns { cleaner, ok, reasons, weekHours, travel }.
-// reasons lists every rule that fails, so the UI can explain each rejection.
-export const checkCleaner = (data, shift, cleaner) => {
+
+/**
+ * Checks whether one cleaner can take the shift.
+ * @param {{ cleaners: object[], shifts: object[] }} data  current state
+ * @param {object} shift    the shift that needs a cleaner
+ * @param {object} cleaner  the cleaner being checked
+ * @returns {{ cleaner: object, ok: boolean, reasons: string[], weekHours: number, travel: number }}
+ */
+
+const checkCleaner = (data, shift, cleaner) => {
+
   const reasons = [];
 
   if (cleaner.off) reasons.push("Poissa tänään");
@@ -32,7 +45,7 @@ export const checkCleaner = (data, shift, cleaner) => {
 
   for (const other of ownShifts) {
     if (overlaps(shift, other)) {
-      reasons.push(`Päällekkäin: ${fmt(other.start)}–${fmt(other.end)} ${other.cust}`);
+      reasons.push(`Päällekkäin: ${fmt(other.start)}-${fmt(other.end)} ${other.cust}`);
       continue;
     }
     // Is there enough time to travel between the shifts?
@@ -59,11 +72,26 @@ export const checkCleaner = (data, shift, cleaner) => {
     weekHours,
     travel: travelMinutes(cleaner.area, shift.area),
   };
-};
+}
 
-// All cleaners for one shift. Suitable ones first, ordered by
-// shortest travel and then fewest weekly hours (spreads the workload).
-export const findCandidates = (data, shift) =>
-  data.cleaners
+
+
+/**
+ * All cleaners for one shift. Suitable ones first, ordered by
+ * shortest travel and then fewest weekly hours (spreads the workload).
+ * 
+ * @param {*} data 
+ * @param {*} shift 
+ * @returns 
+ */
+const findCandidates = (data, shift) => {
+  return data.cleaners
     .map((c) => checkCleaner(data, shift, c))
     .sort((a, b) => b.ok - a.ok || a.travel - b.travel || a.weekHours - b.weekHours);
+};
+
+export {
+  travelMinutes,
+  findCandidates,
+  checkCleaner,
+};

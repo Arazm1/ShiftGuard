@@ -95,7 +95,7 @@ const DayTimeline = ({ cleaners, shifts, moved, onSelect }) => {
         </div>
       </div>
 
-      {/* Legend: the text labels mean color isn't the only cue */}
+
       <div className="mt-2 flex flex-wrap gap-3 text-xs">
         {Object.entries(TYPES).map(([key, label]) => (
           <span key={key} className={`rounded border-l-4 px-2 py-0.5 ${TYPE_STYLE[key]}`}>{label}</span>

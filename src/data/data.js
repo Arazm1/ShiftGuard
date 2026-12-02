@@ -31,7 +31,8 @@ export function seed() {
       { id: 7, start: t("12:30"), end: t("16:30"), cust: "Asiakas G, Sepäntie", area: "Pitäjänmäki", type: "muutto", cleaner: 4 },
       { id: 8, start: t("13:00"), end: t("17:00"), cust: "Asiakas H, Kirkkotie", area: "Leppävaara", type: "koti", cleaner: 6 },
     ],
-    moved: {}, // shift_id -> asiakasviesti
+    //vuoron id -> { date: "YYYY-MM-DD", start: minuutit, message }
+    moved: {},
     log: [],
   };
 }

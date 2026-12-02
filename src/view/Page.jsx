@@ -1,12 +1,15 @@
 import { useState } from "react";
 
 import { seed } from "../data/data";
-import { fmt } from "../utils/time";
 import DayTimeline from "../components/DayTimeline";
+import Instructions from "../components/Instructions";
 
 
 import ReplacementPanel from "./ReplacementPanel";
+import { fmt, fmtDate } from "../utils/time";
+
 import { findCandidates } from "../domain/rules";
+
 
 
 const now = () =>
@@ -48,16 +51,19 @@ const Page = () => {
     setSelectedId(null);
   };
 
-  const moveShift = (shiftId, message) => {
+  const moveShift = (shiftId, move) => {
     const shift = data.shifts.find((s) => s.id === shiftId);
+    const newEnd = move.start + (shift.end - shift.start);
     setData({
-      ...data,
-      moved: { ...data.moved, [shiftId]: message },
-      log: addLog(data.log, `${shift.cust} siirretty, asiakkaalle viesti`),
+        ...data,
+        moved: { ...data.moved, [shiftId]: move },
+        log: addLog(
+        data.log,
+        `${shift.cust} siirretty: ${fmtDate(move.date)} klo ${fmt(move.start)}–${fmt(newEnd)}, asiakkaalle viesti`,
+        ),
     });
-
     setSelectedId(null);
-  };
+    };
 
   const markUnavailable = (cleanerId) => {
     const freed = data.shifts.filter((s) => s.cleaner === cleanerId);
@@ -89,12 +95,12 @@ const Page = () => {
           <strong>{uncovered.length} kattamatta</strong> · {movedCount}{" "}
           siirretty
         </p>
-        <button
-          onClick={reset}
-          className="rounded border px-3 py-1 hover:bg-gray-100"
-        >
-          Palauta demo
-        </button>
+        <div className="flex gap-2">
+        <Instructions />
+            <button onClick={reset} className="rounded border px-3 py-1 hover:bg-gray-100">
+                Palauta demo
+            </button>
+        </div>
       </section>
 
       <div className="grid gap-6 lg:grid-cols-[18rem_1fr]">
@@ -140,9 +146,35 @@ const Page = () => {
             shift={selected}
             candidates={findCandidates(data, selected)}
             onAssign={(cleanerId) => assignShift(selected.id, cleanerId)}
-            onMove={(message) => moveShift(selected.id, message)}
+            onMove={(move) => moveShift(selected.id, move)}
             onClose={() => setSelectedId(null)}
         />
+        )}
+
+        {movedCount > 0 && (
+        <section>
+            <h2 className="mb-2 font-semibold">Siirretyt vuorot</h2>
+            <ul className="space-y-2">
+            {data.shifts
+                .filter((s) => data.moved[s.id])
+                .map((s) => {
+                const m = data.moved[s.id];
+                return (
+                    <li key={s.id} className="rounded border p-3 text-sm">
+                    <p>
+                        <span className="font-medium">{s.cust}</span>{" "}
+                        <span className="text-gray-500 line-through">tänään {fmt(s.start)}–{fmt(s.end)}</span>{" "}
+                        → <strong>{fmtDate(m.date)} klo {fmt(m.start)}–{fmt(m.start + s.end - s.start)}</strong>
+                    </p>
+                    <details className="mt-1">
+                        <summary className="cursor-pointer text-gray-600">Asiakasviesti</summary>
+                        <p className="mt-1 whitespace-pre-line rounded bg-gray-50 p-2">{m.message}</p>
+                    </details>
+                    </li>
+                );
+                })}
+            </ul>
+        </section>
         )}
 
       <section>

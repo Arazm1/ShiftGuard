@@ -33,3 +33,10 @@ dist-ssr
 # Build & tool caches
 .eslintcache
 .vite
+
+
+# Local tool settings
+.claude/settings.local.json
+
+# Test coverage reports (if you run vitest --coverage)
+coverage
