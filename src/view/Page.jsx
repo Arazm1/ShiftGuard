@@ -1,0 +1,166 @@
+import { useState } from "react";
+
+import { seed } from "../data/data";
+import { fmt } from "../utils/time";
+import DayTimeline from "../components/DayTimeline";
+
+
+import ReplacementPanel from "./ReplacementPanel";
+import { findCandidates } from "../domain/rules";
+
+
+const now = () =>
+  new Date().toLocaleTimeString("fi-FI", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+const Page = () => {
+  const [data, setData] = useState(seed);
+  const [selectedId, setSelectedId] = useState(null);
+
+  // Derived values (calculated, not stored)
+  const selected = data.shifts.find((s) => s.id === selectedId);
+  const uncovered = data.shifts.filter(
+    (s) => s.cleaner === null && !data.moved[s.id],
+  );
+  const movedCount = Object.keys(data.moved).length;
+  const nameOf = (id) => data.cleaners.find((c) => c.id === id)?.name;
+
+  const addLog = (log, text) => [
+    { id: log.length + 1, time: now(), text },
+    ...log,
+  ];
+
+  const assignShift = (shiftId, cleanerId) => {
+    const shift = data.shifts.find((s) => s.id === shiftId);
+    setData({
+      ...data,
+      shifts: data.shifts.map((s) =>
+        s.id === shiftId ? { ...s, cleaner: cleanerId } : s,
+      ),
+      log: addLog(
+        data.log,
+        `${shift.cust} ${fmt(shift.start)} → ${nameOf(cleanerId)}`,
+      ),
+    });
+
+    setSelectedId(null);
+  };
+
+  const moveShift = (shiftId, message) => {
+    const shift = data.shifts.find((s) => s.id === shiftId);
+    setData({
+      ...data,
+      moved: { ...data.moved, [shiftId]: message },
+      log: addLog(data.log, `${shift.cust} siirretty, asiakkaalle viesti`),
+    });
+
+    setSelectedId(null);
+  };
+
+  const markUnavailable = (cleanerId) => {
+    const freed = data.shifts.filter((s) => s.cleaner === cleanerId);
+    setData({
+      ...data,
+      cleaners: data.cleaners.map((c) =>
+        c.id === cleanerId ? { ...c, off: true } : c,
+      ),
+      shifts: data.shifts.map((s) =>
+        s.cleaner === cleanerId ? { ...s, cleaner: null } : s,
+      ),
+      log: addLog(
+        data.log,
+        `${nameOf(cleanerId)} sairastui – ${freed.length} vuoroa ilman tekijää`,
+      ),
+    });
+  };
+
+  const reset = () => {
+    setData(seed());
+    setSelectedId(null);
+  };
+
+  return (
+    <div className="mx-auto max-w-7xl space-y-6 px-6 py-6">
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded border p-4">
+        <p>
+          {data.shifts.length} vuoroa ·{" "}
+          <strong>{uncovered.length} kattamatta</strong> · {movedCount}{" "}
+          siirretty
+        </p>
+        <button
+          onClick={reset}
+          className="rounded border px-3 py-1 hover:bg-gray-100"
+        >
+          Palauta demo
+        </button>
+      </section>
+
+      <div className="grid gap-6 lg:grid-cols-[18rem_1fr]">
+        <section>
+          <h2 className="mb-2 font-semibold">Siivoojat</h2>
+          <ul className="space-y-2">
+            {data.cleaners.map((c) => (
+              <li key={c.id} className="rounded border p-3">
+                <p className="font-medium">{c.name}</p>
+                <p className="text-sm text-gray-600">
+                  {c.area} · {fmt(c.from)}–{fmt(c.to)}
+                </p>
+                {c.off ? (
+                  <span className="text-sm font-medium text-red-700">
+                    Sairaana
+                  </span>
+                ) : (
+                  <button
+                    onClick={() => markUnavailable(c.id)}
+                    className="text-sm text-blue-700 underline"
+                  >
+                    Ilmoita sairaaksi
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <div className="min-w-0">
+          <DayTimeline
+            cleaners={data.cleaners}
+            shifts={data.shifts}
+            moved={data.moved}
+            onSelect={setSelectedId}
+          />
+        </div>
+      </div>
+
+      {selected && (
+        <ReplacementPanel
+            key={selected.id}
+            shift={selected}
+            candidates={findCandidates(data, selected)}
+            onAssign={(cleanerId) => assignShift(selected.id, cleanerId)}
+            onMove={(message) => moveShift(selected.id, message)}
+            onClose={() => setSelectedId(null)}
+        />
+        )}
+
+      <section>
+        <h2 className="mb-2 font-semibold">Tapahtumaloki</h2>
+        {data.log.length === 0 ? (
+          <p className="text-sm text-gray-500">Ei tapahtumia vielä.</p>
+        ) : (
+          <ol className="space-y-1 text-sm">
+            {data.log.map((e) => (
+              <li key={e.id}>
+                <span className="text-gray-500">{e.time}</span> {e.text}
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+    </div>
+  );
+};
+
+export default Page;
