@@ -16,7 +16,7 @@ export function seed() {
     cleaners: [
       { id: 1, name: "Aino Virtanen", area: "Pitäjänmäki", skills: ["koti", "ikkuna"], from: t("07:00"), to: t("16:00"), base: 24, max: 40, off: false },
       { id: 2, name: "Mikko Laine", area: "Haaga", skills: ["koti", "muutto"], from: t("08:00"), to: t("17:00"), base: 32, max: 40, off: false },
-      { id: 3, name: "Sara Heikkinen", area: "Kaarela", skills: ["koti"], from: t("08:00"), to: t("14:00"), base: 12, max: 30, off: false },
+      { id: 3, name: "Sara Heikkinen", area: "Kaarela", skills: ["koti"], from: t("08:00"), to: t("16:00"), base: 12, max: 30, off: false },
       { id: 4, name: "Omar Hassan", area: "Pitäjänmäki", skills: ["koti", "ikkuna", "muutto"], from: t("07:00"), to: t("18:00"), base: 20, max: 40, off: false },
       { id: 5, name: "Elina Koski", area: "Munkkiniemi", skills: ["koti", "ikkuna"], from: t("09:00"), to: t("17:00"), base: 36, max: 40, off: false },
       { id: 6, name: "Joonas Mäki", area: "Leppävaara", skills: ["koti"], from: t("12:00"), to: t("18:00"), base: 8, max: 25, off: false },
