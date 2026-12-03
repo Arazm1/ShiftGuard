@@ -8,7 +8,7 @@ import Instructions from "../components/Instructions";
 import ReplacementPanel from "./ReplacementPanel";
 import { fmt, fmtDate } from "../utils/time";
 
-import { findCandidates } from "../domain/rules";
+import { findCandidates, findSlots } from "../domain/rules";
 
 
 
@@ -50,6 +50,25 @@ const Page = () => {
 
     setSelectedId(null);
   };
+
+
+  const rescheduleShift = (shiftId, start) => {
+    const shift = data.shifts.find((s) => s.id === shiftId);
+    const end = start + (shift.end - shift.start);
+
+    setData({
+        ...data,
+        shifts: data.shifts.map((s) =>
+        s.id === shiftId ? { ...s, start, end, origStart: s.origStart ?? s.start } : s,
+        ),
+        log: addLog(
+        data.log,
+        `${shift.cust}: aika muutettu ${fmt(shift.start)} → ${fmt(start)}, ilmoita asiakkaalle`,
+        ),
+    });
+  };
+
+
 
   const moveShift = (shiftId, move) => {
     const shift = data.shifts.find((s) => s.id === shiftId);
@@ -142,10 +161,12 @@ const Page = () => {
 
       {selected && (
         <ReplacementPanel
-            key={selected.id}
+            key={`${selected.id}-${selected.start}`}
             shift={selected}
             candidates={findCandidates(data, selected)}
+            slots={findSlots(data, selected)}
             onAssign={(cleanerId) => assignShift(selected.id, cleanerId)}
+            onReschedule={(start) => rescheduleShift(selected.id, start)}
             onMove={(move) => moveShift(selected.id, move)}
             onClose={() => setSelectedId(null)}
         />

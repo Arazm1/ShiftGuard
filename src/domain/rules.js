@@ -90,8 +90,40 @@ const findCandidates = (data, shift) => {
     .sort((a, b) => b.ok - a.ok || a.travel - b.travel || a.weekHours - b.weekHours);
 };
 
+
+const DAY_START = 7 * 60;
+const DAY_END = 18 * 60;
+const STEP = 15;
+
+
+/**
+ * Start times today when at least one cleaner can take the shift.
+ * Closest to the original time first, so the customer's day changes as little as possible.
+ * @returns {{ start: number, end: number, names: string[] }[]}
+ */
+const findSlots = (data, shift) => {
+  const duration = shift.end - shift.start;
+  const original = shift.origStart ?? shift.start;
+  const slots = [];
+
+  for (let start = DAY_START; start + duration <= DAY_END; start += STEP) {
+    if(start === shift.start){
+      continue;
+    }
+    const candidate = { ...shift, start, end: start + duration };
+    const names = findCandidates(data, candidate)
+      .filter((r) => r.ok)
+      .map((r) => r.cleaner.name);
+    if (names.length > 0) slots.push({ start, end: start + duration, names });
+  }
+
+  return slots.sort((a, b) => Math.abs(a.start - original) - Math.abs(b.start - original));
+};
+
+
 export {
   travelMinutes,
   findCandidates,
   checkCleaner,
+  findSlots,
 };

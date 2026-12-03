@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { seed, t } from "../data/data";
-import { checkCleaner, findCandidates, travelMinutes } from "./rules";
+import { checkCleaner, findCandidates, travelMinutes, findSlots } from "./rules";
 
 // Same change as markUnavailable in Page.jsx
 const markOff = (data, cleanerId) => ({
@@ -46,6 +46,13 @@ describe("demo scenario: Aino is sick", () => {
       expect(r.reasons.length).toBeGreaterThan(0);
     }
   });
+
+    it("shift B can be covered by Sara if moved to 12:30", () => {
+      const afterA = assign(sick, 1, 4);
+      const slots = findSlots(afterA, shiftById(afterA, 2));
+      expect(slots.map((s) => s.start)).toEqual([t("12:30"), t("12:45"), t("13:00")]);
+      expect(slots[0].names).toEqual(["Sara Heikkinen"]);
+    });
 });
 
 describe("checkCleaner rules", () => {

@@ -53,8 +53,8 @@ const Instructions = () => {
                 Klikkaa aikajanalta <strong>08-11</strong>-vuoroa ja valitse suositeltu sijainen.
               </li>
               <li>
-                Klikkaa <strong>12-15</strong>-vuoroa. Sopivaa sijaista ei ole, joten muokkaa halutessasi
-                asiakasviestiä ja siirrä vuoro.
+                Klikkaa <strong>12–15</strong>-vuoroa. Klo 12 ei ole sijaista: valitse vapaa aika
+                (esim. 12:30) ja sitten ehdotettu sijainen.
               </li>
               <li>
                 <strong>"Palauta demo"</strong>-painike aloittaa alusta.

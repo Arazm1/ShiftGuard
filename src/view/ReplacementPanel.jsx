@@ -11,7 +11,7 @@ const draftMessage = (shift, date, time) =>
   `Vahvistattehan, sopiiko tämä.\n\nPahoittelemme häiriötä.\nShiftGuard Siivous`;
 
 
-const ReplacementPanel = ({ shift, candidates, onAssign, onMove, onClose }) => {
+const ReplacementPanel = ({ shift, candidates, slots, onAssign, onReschedule, onMove, onClose }) => {
   const suitable = candidates.filter((r) => r.ok);
   const rejected = candidates.filter((r) => !r.ok);
   const nobodyFits = suitable.length === 0;
@@ -47,29 +47,47 @@ const ReplacementPanel = ({ shift, candidates, onAssign, onMove, onClose }) => {
       className="space-y-4 rounded border-2 border-amber-300 bg-white p-4"
     >
       {/* Title */}
-      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 id="panel-title" className="font-semibold">
-            Sijainen: {fmt(shift.start)}-{fmt(shift.end)} {shift.cust}
-          </h2>
-          <p className="text-sm text-gray-600">
+            <h2 id="panel-title" className="font-semibold">
+            Sijainen: {fmt(shift.start)}–{fmt(shift.end)} {shift.cust}
+            </h2>
+            <p className="text-sm text-gray-600">
             {TYPES[shift.type]} · {shift.area}
-          </p>
+            </p>
+            {shift.origStart !== undefined && (
+            <p className="text-sm text-amber-800">Alkuperäinen aika klo {fmt(shift.origStart)}</p>
+            )}
         </div>
         <button onClick={onClose} className="text-sm underline">
-          Sulje
+            Sulje
         </button>
       </div>
 
       {/* Suitable cleaners */}
       {nobodyFits ? (
-        <p
-          role="alert"
-          className="rounded bg-red-50 p-3 text-sm font-medium text-red-800"
-        >
-          ⚠ Ei sopivaa sijaista. Siirrä vuoro ja ilmoita asiakkaalle.
-        </p>
-      ) : (
+        <div className="space-y-3">
+            <p role="alert" className="rounded bg-red-50 p-3 text-sm font-medium text-red-800">
+            ⚠ Ei sopivaa sijaista klo {fmt(shift.start)}.
+            {slots.length > 0 ? " Siirrä vuoro vapaaseen aikaan:" : " Tänään ei ole vapaita aikoja."}
+            </p>
+
+            {slots.length > 0 && (
+            <ul className="flex flex-wrap gap-2">
+                {slots.slice(0, 6).map((slot) => (
+                <li key={slot.start}>
+                    <button
+                    onClick={() => onReschedule(slot.start)}
+                    className="rounded border border-blue-300 bg-blue-50 px-3 py-1 text-sm hover:bg-blue-100"
+                    >
+                    <strong>{fmt(slot.start)}–{fmt(slot.end)}</strong> · {slot.names.join(", ")}
+                    </button>
+                </li>
+                ))}
+            </ul>
+            )}
+        </div>
+        ) : (
         <div>
           <h3 className="mb-2 text-sm font-semibold">
             Sopivat sijaiset ({suitable.length})
