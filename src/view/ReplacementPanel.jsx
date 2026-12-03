@@ -143,7 +143,9 @@ const ReplacementPanel = ({ shift, candidates, slots, onAssign, onReschedule, on
 
       {/* Moving the shift (the exception path) */}
       <div className={`space-y-3 ${nobodyFits ? "" : "border-t pt-4"}`}>
-        <h3 className="text-sm font-semibold">Siirrä vuoro toiseen aikaan</h3>
+        <h3 className="text-sm font-semibold">
+            {slots.length > 0 ? "Tai siirrä toiselle päivälle" : "Siirrä toiselle päivälle"}
+        </h3>
 
         <div className="flex flex-wrap gap-4">
             <div>
