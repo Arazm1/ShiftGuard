@@ -6,9 +6,9 @@ Minidemo siivousyrityksen työnjohtoon: kun siivooja sairastuu kesken päivän,
 ShiftGuard ehdottaa sopivat sijaiset, perustelee miksi muut eivät käy ja
 auttaa siirtämään vuoron, jos sijaista ei löydy.
 
-**Demo:** https://arazm1.github.io/ShiftGuard/ 
+**Demo:** https://arazm1.github.io/ShiftGuard/  (ei vaadi kirjautumista)
 
-(ei vaadi kirjautumista)
+
 Kaikki nimet, asiakkaat ja osoitteet ovat sovelluksessa kuvitteellisia.
 
 ## Kokeile sovellusta näin
